@@ -23,6 +23,7 @@ import {
   formatRecordType,
 } from '../lib/format.ts';
 import { buildArchiveUrl } from '../lib/router.ts';
+import { fetchApiJson } from '../lib/api.ts';
 import { EmptyState, ErrorBanner, LoadingRows } from '../components/StateViews.tsx';
 
 interface ArchivePageProps {
@@ -66,13 +67,18 @@ export function ArchivePage({ params, navigate }: ArchivePageProps) {
     apiQs.set('page', String(page));
     apiQs.set('pageSize', '12');
 
-    fetch(`/api/cases?${apiQs.toString()}`)
-      .then(async (r) => {
-        if (!r.ok) throw new Error('Unable to query archive records.');
-        return (await r.json()) as CasesListResponse;
-      })
+    fetchApiJson<CasesListResponse>(
+      `/api/cases?${apiQs.toString()}`,
+      'The archive service is temporarily unavailable. Please try again in a moment.',
+    )
       .then((json) => setData(json))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Query failed.'))
+      .catch((err) =>
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'The archive service is temporarily unavailable. Please try again in a moment.',
+        ),
+      )
       .finally(() => setLoading(false));
   };
 

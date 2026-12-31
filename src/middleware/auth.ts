@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { eq } from 'drizzle-orm';
-import { adminAuth } from '../lib/firebase-admin.ts';
+import { getAdminAuth } from '../lib/firebase-admin.ts';
 import { db } from '../db/index.ts';
 import { users } from '../db/schema.ts';
 
@@ -70,6 +70,15 @@ export const requireAuth = async (
   const token = authHeader.slice('Bearer '.length).trim();
   if (!token) {
     res.status(401).json({ error: 'Authentication required.' });
+    return;
+  }
+
+  let adminAuth;
+  try {
+    adminAuth = getAdminAuth();
+  } catch (configErr) {
+    console.error('Firebase Admin configuration error:', configErr);
+    res.status(503).json({ error: 'Authentication service is temporarily unavailable.' });
     return;
   }
 

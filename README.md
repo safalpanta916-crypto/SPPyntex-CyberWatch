@@ -26,12 +26,15 @@ Built by **SPPyntex** · Developed by **Safal Panta** (Founder, SPPyntex | Cyber
 
 ## Environment Variables & Config Files
 See `.env.example` (never commit real credentials):
-- `PORT` — HTTP server port (defaults to `3000`).
-- `NODE_ENV` — set to `production` when running `npm start` in production so static assets from `dist/` are served and Vite dev middleware is skipped.
-- `SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, `SQL_DB_NAME` — runtime PostgreSQL parameters.
+- **Database (choose one option):**
+  - `DATABASE_URL` (or `POSTGRES_URL`) — **Recommended for Vercel** with a publicly reachable TLS-enabled PostgreSQL database (e.g., Neon, Supabase, Railway, or Cloud SQL Public IP with SSL).
+  - `SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, `SQL_DB_NAME` (plus optional `SQL_PORT`, `SQL_SSL`) — discrete connection parameters (used automatically by Cloud SQL / standalone Node deployments).
 - `SQL_ADMIN_USER`, `SQL_ADMIN_PASSWORD` — schema migration parameters (development/migrations only).
+- `PORT` — HTTP server port for standalone Node/Cloud Run mode (defaults to `3000`).
+- `NODE_ENV` — set to `production` when running `npm start` in standalone Node/Cloud Run mode.
 - `ADMIN_EMAILS` — optional comma-separated authorized administrator emails (in addition to `safalpanta916@gmail.com`).
-- `firebase-applet-config.json` — required in the project root for Google Sign-In and server-side Firebase ID token verification.
+- `firebase-applet-config.json` — required in the project root for client Google Sign-In.
+- `FIREBASE_PROJECT_ID` / `FIREBASE_SERVICE_ACCOUNT_JSON` — optional server-side Firebase Admin variables (public archive routes continue working even if omitted; required only for `/api/auth/me` and `/api/admin/*`).
 
 ## Database Migrations & Seeding
 ```bash
@@ -60,9 +63,10 @@ Feed imports in the Admin workspace run **on demand**. For automated recurring c
 npm test         # Run unit tests (Node test runner + tsx)
 npm run dev      # Development (Express + Vite middleware on port 3000)
 npm run build    # Production frontend build into dist/
-NODE_ENV=production npm start  # Production Express server serving API + dist/
+NODE_ENV=production npm start  # Standalone Node/Cloud Run server serving API + dist/
 ```
-Deploy on Cloud Run / Node.js hosting with the Cloud SQL PostgreSQL connection attached, `NODE_ENV=production`, and `firebase-applet-config.json` present.
+- **Vercel Deployment:** Configured via `vercel.json` and `api/index.ts`. All `/api/*` requests route to the shared Express app (`src/server/app.ts`) as a Vercel Serverless Function, while static frontend assets and SPA routes are served from `dist/`. Make sure `DATABASE_URL` (pointing to a PostgreSQL database reachable from Vercel with schema pushed and seeded) is configured in **Vercel Project Settings → Environment Variables**, then redeploy.
+- **Standalone Node / Cloud Run Deployment:** Run with Cloud SQL PostgreSQL attached, `NODE_ENV=production`, and `firebase-applet-config.json` present.
 
 ## Official Links
 - Founder: Safal Panta — [LinkedIn](https://www.linkedin.com/in/safal-panta-a69958415/) · [GitHub](https://github.com/safalpanta916-crypto)

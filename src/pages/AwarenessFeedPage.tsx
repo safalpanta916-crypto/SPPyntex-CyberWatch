@@ -9,6 +9,7 @@ import {
   formatDateTime,
 } from '../lib/format.ts';
 import { isSafeHttpUrl } from '../shared/constants.ts';
+import { fetchApiJson } from '../lib/api.ts';
 import { EmptyState, ErrorBanner, LoadingRows } from '../components/StateViews.tsx';
 
 export function AwarenessFeedPage({ navigate }: { navigate: (to: string) => void }) {
@@ -22,13 +23,18 @@ export function AwarenessFeedPage({ navigate }: { navigate: (to: string) => void
     setError(null);
     const qs = new URLSearchParams({ sort: 'date_desc', page: '1', pageSize: '30' });
     if (scope !== 'all') qs.set('scope', scope);
-    fetch(`/api/cases?${qs.toString()}`)
-      .then(async (r) => {
-        if (!r.ok) throw new Error('Unable to load awareness feed.');
-        return (await r.json()) as CasesListResponse;
-      })
+    fetchApiJson<CasesListResponse>(
+      `/api/cases?${qs.toString()}`,
+      'The awareness feed is temporarily unavailable. Please try again in a moment.',
+    )
       .then((json) => setData(json))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Load failed.'))
+      .catch((err) =>
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'The awareness feed is temporarily unavailable. Please try again in a moment.',
+        ),
+      )
       .finally(() => setLoading(false));
   };
 

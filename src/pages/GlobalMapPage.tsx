@@ -8,6 +8,7 @@ import { COUNTRY_NUMERIC_TO_ISO2 } from '../shared/constants.ts';
 import type { StatisticsResponse } from '../types/api.ts';
 import { buildArchiveUrl } from '../lib/router.ts';
 import { formatNumber } from '../lib/format.ts';
+import { fetchApiJson } from '../lib/api.ts';
 import { ErrorBanner, LoadingRows } from '../components/StateViews.tsx';
 
 export function GlobalMapPage({ navigate }: { navigate: (to: string) => void }) {
@@ -16,15 +17,26 @@ export function GlobalMapPage({ navigate }: { navigate: (to: string) => void }) 
   const [error, setError] = useState<string | null>(null);
   const [hovered, setHovered] = useState<{ name: string; iso2: string | null; count: number } | null>(null);
 
-  useEffect(() => {
-    fetch('/api/statistics')
-      .then(async (r) => {
-        if (!r.ok) throw new Error('Unable to load geographic coverage data.');
-        return (await r.json()) as StatisticsResponse;
-      })
+  const load = () => {
+    setLoading(true);
+    setError(null);
+    fetchApiJson<StatisticsResponse>(
+      '/api/statistics',
+      'Geographic coverage data is temporarily unavailable. Please try again in a moment.',
+    )
       .then((json) => setData(json))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Load failed.'))
+      .catch((err) =>
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Geographic coverage data is temporarily unavailable. Please try again in a moment.',
+        ),
+      )
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    load();
   }, []);
 
   const countsByIso = useMemo(() => {
@@ -69,7 +81,14 @@ export function GlobalMapPage({ navigate }: { navigate: (to: string) => void }) 
   };
 
   if (loading) return <LoadingRows count={3} />;
-  if (error || !data) return <ErrorBanner message={error ?? 'Map data unavailable.'} />;
+  if (error || !data) {
+    return (
+      <ErrorBanner
+        message={error ?? 'Geographic coverage data is temporarily unavailable. Please try again in a moment.'}
+        onRetry={load}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">

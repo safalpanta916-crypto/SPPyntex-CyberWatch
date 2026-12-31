@@ -19,6 +19,7 @@ import {
 } from '../lib/format.ts';
 import { buildArchiveUrl } from '../lib/router.ts';
 import { isSafeHttpUrl } from '../shared/constants.ts';
+import { fetchApiJson } from '../lib/api.ts';
 import { EmptyState, ErrorBanner, LoadingRows } from '../components/StateViews.tsx';
 
 export function NepalPage({ navigate }: { navigate: (to: string) => void }) {
@@ -29,13 +30,18 @@ export function NepalPage({ navigate }: { navigate: (to: string) => void }) {
   const load = () => {
     setLoading(true);
     setError(null);
-    fetch('/api/nepal')
-      .then(async (r) => {
-        if (!r.ok) throw new Error('Unable to load Nepal section.');
-        return (await r.json()) as NepalResponse;
-      })
+    fetchApiJson<NepalResponse>(
+      '/api/nepal',
+      'The Nepal advisory service is temporarily unavailable. Please try again in a moment.',
+    )
       .then((json) => setData(json))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Load failed.'))
+      .catch((err) =>
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'The Nepal advisory service is temporarily unavailable. Please try again in a moment.',
+        ),
+      )
       .finally(() => setLoading(false));
   };
 

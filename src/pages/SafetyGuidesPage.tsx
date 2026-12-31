@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import type { SafetyGuide } from '../types/api.ts';
 import { formatCategory } from '../lib/format.ts';
+import { fetchApiJson } from '../lib/api.ts';
 import { EmptyState, ErrorBanner, LoadingRows } from '../components/StateViews.tsx';
 
 const AUDIENCES = ['All', 'Nepal', 'General Public', 'Families & Seniors'];
@@ -13,20 +14,29 @@ export function SafetyGuidesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = () => {
     setLoading(true);
     setError(null);
     const qs = new URLSearchParams();
     if (audience !== 'All') qs.set('audience', audience);
     if (query.trim()) qs.set('q', query.trim());
-    fetch(`/api/safety-guides?${qs.toString()}`)
-      .then(async (r) => {
-        if (!r.ok) throw new Error('Unable to load safety guides.');
-        const json = (await r.json()) as { guides: SafetyGuide[] };
-        setGuides(json.guides);
-      })
-      .catch((err) => setError(err instanceof Error ? err.message : 'Load failed.'))
+    fetchApiJson<{ guides: SafetyGuide[] }>(
+      `/api/safety-guides?${qs.toString()}`,
+      'Safety guides are temporarily unavailable. Please try again in a moment.',
+    )
+      .then((json) => setGuides(json.guides))
+      .catch((err) =>
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Safety guides are temporarily unavailable. Please try again in a moment.',
+        ),
+      )
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    load();
   }, [audience, query]);
 
   return (
@@ -77,7 +87,7 @@ export function SafetyGuidesPage() {
         </div>
       </div>
 
-      {error && <ErrorBanner message={error} />}
+      {error && <ErrorBanner message={error} onRetry={load} />}
       {loading ? (
         <LoadingRows count={3} />
       ) : guides.length === 0 ? (

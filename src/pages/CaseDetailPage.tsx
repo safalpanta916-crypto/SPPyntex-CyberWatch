@@ -11,6 +11,7 @@ import {
   formatReviewStatus,
 } from '../lib/format.ts';
 import { isSafeHttpUrl } from '../shared/constants.ts';
+import { fetchApiJson } from '../lib/api.ts';
 import { ErrorBanner, LoadingRows } from '../components/StateViews.tsx';
 
 export function CaseDetailPage({
@@ -33,17 +34,26 @@ export function CaseDetailPage({
   const [reqStatus, setReqStatus] = useState<string | null>(null);
   const [reqSubmitting, setReqSubmitting] = useState(false);
 
-  useEffect(() => {
+  const load = () => {
     setLoading(true);
     setError(null);
-    fetch(`/api/cases/${encodeURIComponent(recordId)}`)
-      .then(async (r) => {
-        if (!r.ok) throw new Error(r.status === 404 ? 'Published record not found.' : 'Unable to load record.');
-        return (await r.json()) as CaseDetailResponse;
-      })
+    fetchApiJson<CaseDetailResponse>(
+      `/api/cases/${encodeURIComponent(recordId)}`,
+      'This record is temporarily unavailable. Please try again in a moment.',
+    )
       .then((json) => setData(json))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Load failed.'))
+      .catch((err) =>
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'This record is temporarily unavailable. Please try again in a moment.',
+        ),
+      )
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    load();
   }, [recordId]);
 
   const copyLink = async () => {
@@ -97,7 +107,10 @@ export function CaseDetailPage({
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Archive
         </button>
-        <ErrorBanner message={error ?? 'Record not found.'} />
+        <ErrorBanner
+          message={error ?? 'This record is temporarily unavailable. Please try again in a moment.'}
+          onRetry={load}
+        />
       </div>
     );
   }

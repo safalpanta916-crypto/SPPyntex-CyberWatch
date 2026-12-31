@@ -3,6 +3,7 @@ import { ExternalLink } from 'lucide-react';
 import type { SourceRecord } from '../types/api.ts';
 import { collectionStatusLabel, formatDateTime, formatNumber } from '../lib/format.ts';
 import { isSafeHttpUrl } from '../shared/constants.ts';
+import { fetchApiJson } from '../lib/api.ts';
 import { ErrorBanner, LoadingRows } from '../components/StateViews.tsx';
 
 export function SourcesMethodologyPage() {
@@ -19,16 +20,29 @@ export function SourcesMethodologyPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitMsg, setSubmitMsg] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetch('/api/sources')
-      .then(async (r) => {
-        if (!r.ok) throw new Error('Unable to load source registry.');
-        const json = (await r.json()) as { sources: SourceRecord[]; archiveTarget: number };
+  const load = () => {
+    setLoading(true);
+    setError(null);
+    fetchApiJson<{ sources: SourceRecord[]; archiveTarget: number }>(
+      '/api/sources',
+      'The source registry is temporarily unavailable. Please try again in a moment.',
+    )
+      .then((json) => {
         setSources(json.sources);
         setArchiveTarget(json.archiveTarget);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : 'Load failed.'))
+      .catch((err) =>
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'The source registry is temporarily unavailable. Please try again in a moment.',
+        ),
+      )
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    load();
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -137,7 +151,7 @@ export function SourcesMethodologyPage() {
             Direct attribution and reuse assessment for each evaluated agency
           </p>
         </div>
-        {error && <div className="p-4"><ErrorBanner message={error} /></div>}
+        {error && <div className="p-4"><ErrorBanner message={error} onRetry={load} /></div>}
         {loading ? (
           <div className="p-5"><LoadingRows count={3} /></div>
         ) : (

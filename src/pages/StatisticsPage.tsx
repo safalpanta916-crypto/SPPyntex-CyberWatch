@@ -19,6 +19,7 @@ import {
   formatStatValue,
 } from '../lib/format.ts';
 import { isSafeHttpUrl } from '../shared/constants.ts';
+import { fetchApiJson } from '../lib/api.ts';
 import { ErrorBanner, LoadingRows } from '../components/StateViews.tsx';
 
 export function StatisticsPage() {
@@ -26,19 +27,37 @@ export function StatisticsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    fetch('/api/statistics')
-      .then(async (r) => {
-        if (!r.ok) throw new Error('Unable to load statistics.');
-        return (await r.json()) as StatisticsResponse;
-      })
+  const load = () => {
+    setLoading(true);
+    setError(null);
+    fetchApiJson<StatisticsResponse>(
+      '/api/statistics',
+      'The statistics service is temporarily unavailable. Please try again in a moment.',
+    )
       .then((json) => setData(json))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Load failed.'))
+      .catch((err) =>
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'The statistics service is temporarily unavailable. Please try again in a moment.',
+        ),
+      )
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    load();
   }, []);
 
   if (loading) return <LoadingRows count={4} />;
-  if (error || !data) return <ErrorBanner message={error ?? 'Statistics unavailable.'} />;
+  if (error || !data) {
+    return (
+      <ErrorBanner
+        message={error ?? 'The statistics service is temporarily unavailable. Please try again in a moment.'}
+        onRetry={load}
+      />
+    );
+  }
 
   const claimChartData = data.archiveCounts.byClaimStatus.map((c) => ({
     label: formatClaimStatus(c.claimStatus),
