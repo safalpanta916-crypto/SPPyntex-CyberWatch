@@ -1,0 +1,6 @@
+{
+  "name": "SPPyntex CyberWatch",
+  "description": "Global cyber fraud intelligence archive, awareness feed, Nepal monitoring section, and educational safety platform built by SPPyntex and developed by Safal Panta.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
